@@ -29,25 +29,25 @@ with names as (
     ('Sanaa Mini Crossbody','Sanaa Mini ya Kibandiko','Crossbody'),
     ('Kenza Chain Clutch','Kenza Clutch ya Mnyororo','Clutch'),
     ('Amani City Backpack','Amani Backpack ya Jiji','Backpack'),
-    ('Imani Day Bag','Imani Day Bag','Handbag'),
+    ('Imani Day Bag','Mkoba wa Kila Siku wa Imani','Handbag'),
     ('Nala Soft Shoulder Bag','Nala Soft Shoulder','Handbag'),
     ('Faraja Woven Tote','Faraja Tote ya Kifungu','Tote'),
-    ('Maua Bow Mini','Maua Bow Mini','Clutch'),
-    ('Aziza Leather Satchel','Aziza Leather Satchel','Handbag'),
-    ('Neema Compact Bag','Neema Compact Bag','Crossbody'),
+    ('Maua Bow Mini','Mkoba Mdogo wa Maua wenye Upinde','Clutch'),
+    ('Aziza Leather Satchel','Mkoba wa Aziza wa Ngozi','Handbag'),
+    ('Neema Compact Bag','Mkoba Mdogo wa Neema','Crossbody'),
     ('Asha Evening Clutch','Asha Clutch ya Jioni','Clutch'),
-    ('Pendo Metro Tote','Pendo Metro Tote','Tote'),
-    ('Jade Sculpted Bag','Jade Sculpted Bag','Handbag'),
-    ('Mikono Travel Backpack','Mikono Travel Backpack','Backpack'),
-    ('Dalia Weekend Tote','Dalia Weekend Tote','Tote'),
-    ('Safia Mini Bucket','Safia Mini Bucket','Handbag'),
-    ('Tulia Slouch Bag','Tulia Slouch Bag','Handbag'),
-    ('Hewa Sling Bag','Hewa Sling Bag','Crossbody'),
-    ('Baraka Box Clutch','Baraka Box Clutch','Clutch'),
-    ('Raha Everyday Tote','Raha Everyday Tote','Tote'),
-    ('Lulu Gem Crossbody','Lulu Gem Crossbody','Crossbody'),
-    ('Nuru Luxury Bag','Nuru Luxury Bag','Handbag'),
-    ('Kilele Limited Edition','Kilele Limited Edition','Limited Edition')
+    ('Pendo Metro Tote','Mkoba wa Mjini wa Pendo','Tote'),
+    ('Jade Sculpted Bag','Mkoba wa Muundo wa Kipekee wa Jade','Handbag'),
+    ('Mikono Travel Backpack','Mikono: Mkoba wa Mgongoni wa Safari','Backpack'),
+    ('Dalia Weekend Tote','Mkoba wa Wikendi wa Dalia','Tote'),
+    ('Safia Mini Bucket','Mkoba Mdogo wa Umbo la Ndoo wa Safia','Handbag'),
+    ('Tulia Slouch Bag','Mkoba Laini wa Tulia','Handbag'),
+    ('Hewa Sling Bag','Mkoba wa Kamba Begani wa Hewa','Crossbody'),
+    ('Baraka Box Clutch','Mkoba wa Mkono wa Baraka wa Umbo la Sanduku','Clutch'),
+    ('Raha Everyday Tote','Mkoba wa Kila Siku wa Raha','Tote'),
+    ('Lulu Gem Crossbody','Mkoba wa Lulu wa Kamba Begani wenye Vito','Crossbody'),
+    ('Nuru Luxury Bag','Mkoba wa Kifahari wa Nuru','Handbag'),
+    ('Kilele Limited Edition','Toleo Maalum la Kilele','Limited Edition')
   ) as t(name,name_sw,category)
 ),
 numbered as (
@@ -132,3 +132,43 @@ from (
   from numbered_products np
   cross join photos ph
 ) p;
+
+with ranked_variants as (
+  select
+    v.id,
+    v.product_id,
+    row_number() over (
+      partition by v.product_id
+      order by
+        case v.color_name
+          when 'Blush' then 1
+          when 'Espresso' then 2
+          when 'Champagne' then 3
+          when 'Sage' then 4
+          else 5
+        end,
+        v.color_name,
+        v.id
+    ) as variant_number,
+    count(*) over (partition by v.product_id) as variant_count
+  from public.product_variants v
+),
+ranked_images as (
+  select
+    i.id,
+    i.product_id,
+    row_number() over (partition by i.product_id order by i.sort_order, i.id) as image_number
+  from public.product_images i
+),
+image_assignments as (
+  select images.id as image_id, variants.id as variant_id
+  from ranked_images images
+  join ranked_variants variants
+    on variants.product_id = images.product_id
+   and mod(images.image_number - 1, variants.variant_count) + 1 = variants.variant_number
+)
+update public.product_images images
+set variant_id = assignments.variant_id
+from image_assignments assignments
+where images.id = assignments.image_id
+  and images.variant_id is null;

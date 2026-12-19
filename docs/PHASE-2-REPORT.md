@@ -2,15 +2,15 @@
 
 ## Summary
 
-The Phase 2 shopping experience is implemented for `apps/web`: server-rendered catalog, category and collection listings; URL-backed filters, sorting and pagination; Postgres search with suggestions; product detail pages; guest/account wishlist and cart flows; shared translations; and a checkout placeholder. The existing app shell and design system were reused.
+Phase 2 is implemented for `apps/web`: server-rendered catalog/category/collection listings, URL-backed filters and sorting, pagination, Postgres search, product pages, wishlist/cart flows, translations, and the checkout placeholder. Existing app shell and design-system components were reused. The navbar has distinct **Shop** and **New arrivals** links.
 
-The navbar now distinguishes **Shop** from **New arrivals**. Browser testing found that anonymous requests were failing because `anon` lacked DML privileges on `carts` and `cart_items`; migration `202612180005_guest_cart_grants.sql` grants only the required operations, with the guest-session RLS policy still limiting row access. The mobile catalog toolbar was adjusted to prevent horizontal overflow.
+The remaining closeout gap is authenticated merge verification. The automated test script is ready, but `apps/web/.env.local` currently contains an invalid `SUPABASE_SERVICE_ROLE_KEY` (not a service-role JWT), so the test stops at its preflight check before making requests or creating a test user.
 
 ## Live Supabase verification
 
-The linked production project has migrations `202512170001`–`202512170003` and `202612180001`–`202612180005` applied. No further migration push is needed for this project.
+Applied migrations include `202612180001`–`202612180005` and `202612190001_phase2_variant_images_and_swahili_names.sql`. Migration `202612190001` was pushed to the linked production project. No further migration is pending for this closeout.
 
-Live data:
+Live catalog verification:
 
 | Data | Count |
 | --- | ---: |
@@ -19,59 +19,54 @@ Live data:
 | Active collections | 3 |
 | Product variants | 72 |
 | Product images | 96 |
-| Images linked to variants | 0 |
+| Images linked to variants | 96 |
+| Variants with at least one linked image | 72 |
+| Active products with `name_sw = name` | 0 |
 
-The remote RLS script passes, including own-cart read/write and cross-guest isolation assertions. Effective anonymous grants for cart tables were checked in `information_schema.role_table_grants`.
+The new migration deterministically assigned existing product images to color variants and translated the 16 previously untranslated product names. Color-linked images were verified in the database for Safia Mini Bucket, Amani City Backpack, and Amara Structured Tote. Browser testing selected Espresso on all three pages; each changed the main gallery image and updated the `color` query parameter.
 
-Search checks against the live RPC returned:
-
-- English exact match: `Safia`
-- English typo match: `Safai` → Safia Mini Bucket
-- Swahili description match: `iliyoundwa`
-
-Sixteen of 24 active products have `name_sw` identical to `name`. All 24 have a Swahili description; English fallback is retained where the product name is not translated.
+The remote RLS test and grant verification reported in the earlier Phase 2 closeout pass, including guest-cart isolation and required anonymous cart privileges. Search checks against live data include English exact match (`Safia`), typo match (`Safai` → Safia Mini Bucket), and Swahili text (`iliyoundwa`).
 
 ## Verification
 
 - `pnpm build` — pass.
-- `pnpm lint` — pass, with existing workspace ESLint configuration warnings for packages without a Pages directory.
+- `pnpm lint` — pass. Existing workspace warnings note missing Pages directories in utility/UI packages; no lint errors.
 - `pnpm typecheck` — pass.
 - `pnpm test` — pass (9 tests across workspace packages).
-- `/shop` loaded real catalog data and paginated 12 products per page. URL filters/sort survived refresh; the new-arrivals filter returned 12 products.
-- Responsive grid and overflow checks: 2 columns at 360px, 3 at 768px, 4 at 1280px; no horizontal overflow after the toolbar fix. Light and dark theme colors both rendered.
-- Search overlay typo and Swahili-description suggestions worked; `/search?q=Safai` returned Safia Mini Bucket.
-- Product page rendered real price, stock state, and one Product JSON-LD script.
-- Guest wishlist persisted locally and appeared on `/wishlist`; guest cart add opened the drawer and updated the navbar count. Removing the line returned the cart to empty.
-- API checks rejected a tampered price and quantity above stock with HTTP 409.
-- Guest cart RLS script and production guest add/remove flow passed.
+- `node --check apps/web/scripts/commerce-merge.e2e.mjs` — pass.
+- Product color/image interaction — pass for Safia Mini Bucket, Amani City Backpack, and Amara Structured Tote.
+- Authenticated merge E2E — blocked before user creation because `SUPABASE_SERVICE_ROLE_KEY` is invalid. The test validates the key locally and will not print it.
+- The mapped variant images are existing generic Unsplash seed photos, not newly sourced color-accurate product photography.
 
 ## Acceptance checklist
 
-- [x] Build, lint, typecheck, unit tests.
-- [x] Catalog filters, sorting, URL persistence, and pagination against seeded data.
-- [x] Search suggestions/results in English and Swahili description text, including a typo.
-- [ ] Color-specific product images: **blocked by seed data**. All 96 images have `variant_id = null`, so the gallery cannot show a corresponding image when selecting a color. Add correct product photography and associate images with their variants.
-- [x] Product metadata/JSON-LD and stock state.
-- [x] Guest wishlist and cart flows; server rejects tampered prices and over-stock quantities.
-- [ ] Logged-in wishlist/cart merge: code paths and merge RPC are present, but a real authenticated-user browser session was not available for end-to-end verification.
-- [x] Remote RLS isolation checks pass; guest cart write permissions were verified after the new migration.
-- [ ] Full visual QA of every route at all three viewport widths and in both themes; the shop grid/overflow and theme toggle were checked, but not every screen/theme combination.
-- [x] This report documents known limitations and Phase 3 next steps.
+- [x] Build, lint, typecheck, and unit tests pass.
+- [x] Catalog filters, sorting, URL persistence, and pagination were previously verified against seeded products.
+- [x] Search was verified in English and Swahili, including a typo.
+- [x] Product page switches images by color on three products; product metadata/JSON-LD and stock state were previously verified.
+- [x] All 16 missing Swahili product names were migrated; no active product has identical English and Swahili names.
+- [ ] Authenticated wishlist/cart merge E2E — blocked by invalid local `SUPABASE_SERVICE_ROLE_KEY`; no test user was created. Set the project service-role JWT in `apps/web/.env.local` and run `pnpm --filter @blush/web test:e2e:commerce`.
+- [x] Guest wishlist/cart flows, server-side price/stock validation, and prior remote RLS checks passed.
+- [x] Duplicate navbar Shop link is fixed.
+- [ ] Full visual QA on every route at 360px, 768px, and 1280px in both themes, and Lighthouse 90+ — not fully measured in this closeout.
 
 ## Migrations and environment
 
-For a fresh linked deployment, apply migrations with:
+Migration already applied to the linked project:
+
+- `supabase/migrations/202612190001_phase2_variant_images_and_swahili_names.sql`
+
+For another linked deployment, apply it and any preceding unapplied migrations with:
 
 ```powershell
 npx --yes supabase@latest db push --remote
 ```
 
-Migration `202612180005_guest_cart_grants.sql` has already been applied to the current production project. No new environment variables were added; existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` remain required.
+No new environment variable name was added. The authenticated merge test requires a valid `SUPABASE_SERVICE_ROLE_KEY` for the same project in `apps/web/.env.local`, in addition to the existing Supabase URL and anon key. Do not expose this key in chat or commit it.
 
 ## Known limitations and Phase 3
 
-- Replace placeholder Unsplash photography and link each color-specific image to its `product_variants` row.
-- Complete Swahili product-name translations for the 16 active products whose `name_sw` currently equals `name`.
-- Verify login-time wishlist/cart merge using an authenticated account, including duplicate variant and stock-limit cases.
-- Implement coupon calculation, checkout, payment integrations, order creation, and post-payment confirmation in Phase 3.
-- Lighthouse scores and full visual QA across every route were not run as part of this verification.
+- Seed imagery remains generic Unsplash photography and should be replaced with accurate product/color photography.
+- The authenticated wishlist/cart merge test must be rerun after fixing the local service-role key.
+- Finish full responsive/theme visual QA and Lighthouse measurement.
+- Phase 3 may implement coupons, checkout, payments, order creation, and post-payment confirmation. None of those features were started here.
