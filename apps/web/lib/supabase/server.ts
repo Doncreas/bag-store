@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
 import type { CookieOptions } from "@supabase/ssr";
 
 export function createClient(extraHeaders: Record<string, string> = {}) {
@@ -31,4 +32,11 @@ export function createPublicClient() {
       setAll: () => undefined
     }
   });
+}
+
+export async function getOptionalUser(client: NonNullable<ReturnType<typeof createClient>>): Promise<User | null> {
+  const { data, error } = await client.auth.getUser();
+  if (error?.name === "AuthSessionMissingError") return null;
+  if (error) throw error;
+  return data.user;
 }

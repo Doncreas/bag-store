@@ -85,6 +85,13 @@ img { max-width:100%; }
 @media (max-width:767px) { .footer { margin-bottom:72px; } }
 .catalog-color-filter { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; padding:0; border:0; }.catalog-color-filter legend { width:100%; margin-bottom:4px; font-size:.82rem; }.color-filter-chip,.color-filter-swatch { display:flex; align-items:center; gap:7px; min-height:34px; border:1px solid var(--border); border-radius:999px; background:transparent; color:var(--foreground); padding:6px 10px; font-size:.74rem; }.color-filter-chip.is-selected,.color-filter-swatch.is-selected { border-color:var(--ring); box-shadow:0 0 0 1px var(--ring); }.color-filter-swatch span { width:16px; height:16px; border:1px solid var(--border); border-radius:50%; background:var(--swatch-color); }.delivery-zone-list { padding-left:20px; font-size:.82rem; line-height:1.8; }
 .catalog-skeleton-heading { width:42%; height:56px; margin:42px 0 24px; }.catalog-skeleton-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 10px; }.catalog-skeleton-image { aspect-ratio:4/5; height:auto; }.catalog-skeleton-title { width:78%; height:20px; margin-top:12px; }.catalog-skeleton-price { width:42%; height:16px; margin-top:8px; }.product-skeleton-layout { display:grid; gap:28px; margin-top:24px; }.product-skeleton-image { aspect-ratio:4/5; height:auto; }.product-skeleton-title { width:80%; height:56px; margin:12px 0 20px; }.product-skeleton-copy { width:60%; height:20px; margin:16px 0; }
+@media (max-width:767px) {
+  .catalog-toolbar { flex-wrap:wrap; }
+  .catalog-toolbar>p { flex:1 0 100%; }
+  .catalog-toolbar .sort-control { flex:1 1 0; min-width:0; }
+  .catalog-toolbar .sort-control select { flex:1; min-width:0; max-width:100%; }
+  .catalog-toolbar .filter-open { flex:0 0 auto; }
+}
 @media (min-width:768px) { .catalog-skeleton-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px 16px; }.product-skeleton-layout { grid-template-columns:1.1fr .9fr; } }
 @media (min-width:1024px) { .catalog-skeleton-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 

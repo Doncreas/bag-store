@@ -52,7 +52,7 @@ export function Navbar() {
           <Link className="brand" href="/" aria-label="Blush Luxe home">BLUSH LUXE</Link>
           <nav className="desktop-nav" aria-label="Primary">
             <Link href="/shop">{t("shop")}</Link>
-            <Link href="/#new-arrivals">{t("shop")}</Link>
+            <Link href="/shop?new=1">{t("newArrivals")}</Link>
           </nav>
           <div className="nav-actions">
             <button type="button" className="nav-icon" aria-label={t("search")} onClick={() => setSearchOpen(true)}>⌕</button>

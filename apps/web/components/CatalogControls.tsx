@@ -14,6 +14,7 @@ type Props = {
 };
 
 const PRICE_MAX = 450000;
+const FILTER_KEYS = new Set(["category", "min", "max", "color", "size", "material", "stock", "sale", "new", "sort"]);
 
 export function CatalogControls({ categories, facets, locale, resultCount }: Props) {
   const t = useTranslations("commerce");
@@ -32,6 +33,10 @@ export function CatalogControls({ categories, facets, locale, resultCount }: Pro
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (drawerRef.current) drawerRef.current.inert = !desktopFilters && !drawerOpen;
+  }, [desktopFilters, drawerOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -68,7 +73,7 @@ export function CatalogControls({ categories, facets, locale, resultCount }: Pro
     router.push(query ? `${pathname}?${query}` : pathname);
   }
 
-  const active = [...searchParams.entries()].filter(([key]) => key !== "page");
+  const active = [...searchParams.entries()].filter(([key]) => FILTER_KEYS.has(key));
   const controls = (
     <>
       <label>{t("category")}
@@ -116,9 +121,12 @@ export function CatalogControls({ categories, facets, locale, resultCount }: Pro
       </div>
       {active.length > 0 && <div className="filter-chips">
         {active.map(([key, value]) => <button type="button" key={key} onClick={() => setFilter(key, "")}>{t(`filterNames.${key}`)}: {value} ×</button>)}
-        <button type="button" className="clear-filters" onClick={() => router.push(pathname)}>{t("clearAll")}</button>
+        <button type="button" className="clear-filters" onClick={() => {
+          const query = searchParams.get("q");
+          router.push(query ? `${pathname}?q=${encodeURIComponent(query)}` : pathname);
+        }}>{t("clearAll")}</button>
       </div>}
-      <aside ref={drawerRef} tabIndex={-1} role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen || undefined} aria-hidden={!desktopFilters && !drawerOpen} inert={!desktopFilters && !drawerOpen} aria-label={t("filters")} className={`filter-sidebar ${drawerOpen ? "is-open" : ""}`}>
+      <aside ref={drawerRef} tabIndex={-1} role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen || undefined} aria-hidden={!desktopFilters && !drawerOpen} aria-label={t("filters")} className={`filter-sidebar ${drawerOpen ? "is-open" : ""}`}>
         <div className="filter-drawer-heading"><h2>{t("filters")}</h2><button type="button" onClick={() => setDrawerOpen(false)} aria-label={t("close")}>×</button></div>
         {controls}
       </aside>

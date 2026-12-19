@@ -70,12 +70,12 @@ export const useWishlistStore = create<WishlistState>()(persist((set, get) => ({
     set({ error: null });
     const client = createClient();
     if (!client) return;
-    const { data, error } = await client.auth.getUser();
+    const { data, error } = await client.auth.getSession();
     if (error) {
       set({ error: error.message });
       return;
     }
-    if (!data.user) return;
+    if (!data.session?.user) return;
     try {
       await saveWishlist(get().productIds);
       const response = await fetch("/api/wishlist");

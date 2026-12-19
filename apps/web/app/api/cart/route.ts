@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getOptionalUser } from "@/lib/supabase/server";
 
 const guestSessionSchema = z.string().uuid();
 const cartMutationSchema = z.object({
@@ -31,9 +31,7 @@ type CartRow = {
 };
 
 async function getOwnerCart(client: NonNullable<ReturnType<typeof createClient>>, guestSession: string | null) {
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-  const user = userData.user;
+  const user = await getOptionalUser(client);
 
   if (!user && !guestSession) return { cartId: null, userId: null };
   let lookup = client.from("carts").select("id");
@@ -86,6 +84,14 @@ function getGuestSession(request: Request) {
   return raw ? guestSessionSchema.parse(raw) : null;
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+    return error.message;
+  }
+  return fallback;
+}
+
 export async function GET(request: Request) {
   try {
     const guestSession = getGuestSession(request);
@@ -94,7 +100,7 @@ export async function GET(request: Request) {
     const owner = await getOwnerCart(client, guestSession);
     return NextResponse.json(await readCart(client, owner.cartId));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not load cart.";
+    const message = getErrorMessage(error, "Could not load cart.");
     return NextResponse.json({ message }, { status: 400 });
   }
 }
@@ -143,7 +149,7 @@ export async function POST(request: Request) {
     if (saveError) throw saveError;
     return NextResponse.json(await readCart(client, cartId));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not update cart.";
+    const message = getErrorMessage(error, "Could not update cart.");
     return NextResponse.json({ message }, { status: 400 });
   }
 }

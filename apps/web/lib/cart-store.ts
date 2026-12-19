@@ -70,9 +70,9 @@ export const useCartStore = create<CartState>()(persist((set) => ({
     try {
       const session = getGuestSession();
       const client = createClient();
-      const { data: userData, error: userError } = client ? await client.auth.getUser() : { data: { user: null }, error: null };
+      const { data: sessionData, error: userError } = client ? await client.auth.getSession() : { data: { session: null }, error: null };
       if (userError) throw userError;
-      if (userData.user && session) {
+      if (sessionData.session?.user && session) {
         const response = await fetch("/api/cart/merge", { method: "POST", headers: { "x-guest-session": session } });
         if (!response.ok) {
           const result = await response.json() as { message?: string };

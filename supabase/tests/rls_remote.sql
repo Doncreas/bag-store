@@ -40,6 +40,19 @@ begin
   if not exists (select 1 from public.carts where guest_session_id = 'rls-guest-one') then
     raise exception 'RLS failed: guest cannot read its own cart';
   end if;
+  insert into public.cart_items (cart_id,variant_id,quantity)
+  select c.id,v.id,1
+  from public.carts c
+  cross join public.product_variants v
+  where c.guest_session_id='rls-guest-one' and v.stock_quantity > 0
+  limit 1;
+  if not exists (
+    select 1 from public.cart_items i
+    join public.carts c on c.id=i.cart_id
+    where c.guest_session_id='rls-guest-one'
+  ) then
+    raise exception 'RLS failed: guest cannot insert into its own cart';
+  end if;
 end;
 $$;
 
