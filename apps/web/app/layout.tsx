@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   openGraph: { title:"Blush Luxe", description:"Premium bags for modern Tanzania", type:"website", images:["/og-image.png"] }
 };
 export const viewport: Viewport = { themeColor:"#FAF7F2" };
+export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = (cookies().get("NEXT_LOCALE")?.value === "sw" ? "sw" : "en") as "en"|"sw";

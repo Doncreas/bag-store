@@ -65,7 +65,7 @@ select
   c.id,'Blush Luxe',
   case n.n % 4 when 0 then 'Textured vegan leather' when 1 then 'Smooth vegan leather' when 2 then 'Woven raffia' else 'Recycled nylon' end,
   (45000 + (n.n % 9)*45000),
-  case when n.n % 3=0 then (85000 + (n.n % 8)*50000) else null end,
+  case when n.n % 3=0 then (45000 + (n.n % 9)*45000 + 50000 + (n.n % 3)*25000) else null end,
   'active',
   n.n <= 6,n.n <= 12,n.n % 4 in (0,1)
 from numbered n

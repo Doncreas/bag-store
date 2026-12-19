@@ -29,7 +29,7 @@ export function Providers({ children, locale, messages: _messages }: { children:
 
   return (
     <LocaleContext.Provider value={{ locale:currentLocale, setLocale }}>
-      <NextIntlClientProvider locale={currentLocale} messages={currentLocale==="sw"?swMessages:enMessages}>
+      <NextIntlClientProvider locale={currentLocale} timeZone="Africa/Dar_es_Salaam" messages={currentLocale==="sw"?swMessages:enMessages}>
         {children}
         <button className="theme-toggle" type="button" aria-label="Toggle theme" onClick={() => setTheme(theme==="dark"?"light":"dark")}>
           {theme==="dark"?"☾":"☀"}

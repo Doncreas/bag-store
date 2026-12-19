@@ -9,14 +9,6 @@ begin
 end;
 $$;
 
-create or replace function public.has_role(required_role text)
-returns boolean language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = required_role
-  );
-$$;
-
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text,
@@ -27,6 +19,13 @@ create table public.profiles (
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())
 );
+create or replace function public.has_role(required_role text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = required_role
+  );
+$$;
 create trigger profiles_updated_at before update on public.profiles for each row execute function public.set_updated_at();
 
 create or replace function public.handle_new_user()
